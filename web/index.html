@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>STM32 IoT İstasyonu</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <h1>STM32 IoT İstasyonu</h1>
+  <p id="durum">Yükleniyor...</p>
+
+  <div style="max-width: 900px; height: 400px;">
+    <canvas id="grafik"></canvas>
+  </div>
+
+  <script>
+    // Grafiği bir kez, boş olarak oluştur
+    const grafik = new Chart(document.getElementById("grafik"), {
+      type: "line",
+      data: {
+        labels: [],
+        datasets: [{ label: "Sıcaklık (°C) — son 10 dk", data: [], pointRadius: 0, borderWidth: 2 }]
+      },
+      options: { animation: false, maintainAspectRatio: false }
+    });
+
+    async function guncelle() {
+      const cevap = await fetch("/olcumler/son?dakika=10");
+      const liste = await cevap.json();
+      const durum = document.getElementById("durum");
+
+      if (liste.length === 0) {
+        durum.textContent = "Veri yok";
+        return;
+      }
+
+      // UTC zaman metnini tarih nesnesine çevir
+      const tarihler = liste.map(o => new Date(o.zaman.replace(" ", "T") + "Z"));
+
+      // Grafiği yeni verilerle doldur (etiketler yerel saatle)
+      grafik.data.labels = tarihler.map(t => t.toLocaleTimeString("tr-TR"));
+      grafik.data.datasets[0].data = liste.map(o => o.sicaklik);
+      grafik.update();
+
+      // GER-6: son ölçüm 10 sn'den eskiyse çevrimdışı
+      const son = liste[liste.length - 1];
+      const fark = Date.now() - tarihler[tarihler.length - 1].getTime();
+
+      if (fark > 10000) {
+        durum.textContent = "ÇEVRİMDIŞI — son veri " + Math.round(fark / 1000) + " sn önce";
+      } else {
+        durum.textContent = "Çevrimiçi — " + son.sicaklik + " °C";
+      }
+    }
+
+    guncelle();
+    setInterval(guncelle, 2000);
+  </script>
+</body>
+</html>

@@ -2,6 +2,8 @@ import sqlite3
 import json
 import paho.mqtt.client as mqtt
 from fastapi import FastAPI
+from pathlib import Path
+from fastapi.responses import FileResponse
 
 app = FastAPI()
 VT_DOSYA = "olcumler.db"
@@ -29,7 +31,6 @@ with baglan() as vt:
 
 # MQTT'den mesaj gelince paho bu fonksiyonu kendisi çağırır
 def mesaj_geldi(istemci, userdata, mesaj):
-    print("MESAJ GELDI:", mesaj.topic)
     satir = mesaj.payload.decode()
     try:
         veri = json.loads(satir)
@@ -80,3 +81,22 @@ def olcumleri_getir(limit: int = 10):
          "hata": s[6], "zaman": s[7]}
         for s in satirlar
     ]
+
+@app.get("/olcumler/son")
+def olcumler_grafik(dakika: int = 10):
+    with baglan() as vt:
+        satirlar = vt.execute(
+            "SELECT id, cihaz, sicaklik, ivme_x, ivme_y, ivme_z, hata, zaman "
+            "FROM olcum WHERE zaman >= datetime('now', ?) ORDER BY id ASC",   # ← 1 ve 2
+            (f"-{dakika} minutes",),                                           # ← 3
+        ).fetchall()
+    return [
+        {"id": s[0], "cihaz": s[1], "sicaklik": s[2],
+         "ivme": {"x": s[3], "y": s[4], "z": s[5]},
+         "hata": s[6], "zaman": s[7]}
+        for s in satirlar
+    ]
+
+@app.get("/panel")
+def panel():
+    return FileResponse(Path(__file__).parent.parent / "web" / "index.html")
