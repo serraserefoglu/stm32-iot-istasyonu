@@ -160,17 +160,23 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
 	  uint8_t veri[6];
-	  HAL_I2C_Mem_Read(&hi2c1, 0x68 << 1, 0x3B, I2C_MEMADD_SIZE_8BIT, veri, 6, 100);
+	  HAL_StatusTypeDef okuma = HAL_I2C_Mem_Read(&hi2c1, 0x68 << 1, 0x3B, I2C_MEMADD_SIZE_8BIT, veri, 6, 100);
+	  int32_t t = sicaklik_oku();
+
+	  if ( okuma == HAL_OK ) {
 	  int16_t z = (int16_t)(veri[4] << 8 | veri[5]);
 	  int16_t y = (int16_t)(veri[2] << 8 | veri[3]);
 	  int16_t x = (int16_t)(veri[0] << 8 | veri[1]);
 	  int32_t x_mg = ( x * 1000 ) / IVME_OLCEK;
 	  int32_t y_mg = ( y * 1000 ) / IVME_OLCEK;
 	  int32_t z_mg = ( z * 1000 ) / IVME_OLCEK;
+	  	  printf("{\"cihaz\":\"nucleo-1\",\"sicaklik\":%ld.%ld,\"ivme\":{\"x\":%ld,\"y\":%ld,\"z\":%ld}}\r\n",
+	  	         t / 10, t % 10, x_mg, y_mg, z_mg);
+	  }
+	  else {
+		  printf("{\"cihaz\":\"nucleo-1\",\"sicaklik\":%ld.%ld,\"hata\":\"mpu6050\"}\r\n", t / 10, t % 10);
+	  }
 
-	  int32_t t = sicaklik_oku();
-	  printf("{\"cihaz\":\"nucleo-1\",\"sicaklik\":%ld.%ld,\"ivme\":{\"x\":%ld,\"y\":%ld,\"z\":%ld}}\r\n",
-	         t / 10, t % 10, x_mg, y_mg, z_mg);
 	  HAL_Delay(1000);
   }
   /* USER CODE END 3 */
