@@ -1,24 +1,29 @@
-import serial 
 import json
-import paho.mqtt.client as mqtt
 
-port = serial.Serial("COM3", 115200, timeout=2)  # portu aç
+def satir_coz(satir):
+    try:
+        return json.loads(satir)
+    except json.JSONDecodeError:
+        return None
 
-istemci = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)   # istemci oluştur
-istemci.connect("localhost", 1883)                         # broker'a bağlan (1883 = MQTT'nin standart portu)
-istemci.loop_start()                                       # arka planda ağ trafiğini yöneten iş parçacığını başlat
-                               # konuya mesaj at
-while True:
-    ham = port.readline()
-    satir = ham.decode("utf-8", errors="replace").strip()
-    if satir:
-        try:
-            veri = json.loads(satir)
-        except json.JSONDecodeError:
+
+if __name__ == "__main__":
+    import serial
+    import paho.mqtt.client as mqtt
+
+    port = serial.Serial("COM3", 115200, timeout=2)
+    istemci = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+    istemci.connect("localhost", 1883)
+    istemci.loop_start()
+
+    while True:
+        satir = port.readline().decode("utf-8", errors="replace").strip()
+        if not satir:
+            continue
+        veri = satir_coz(satir)
+        if veri is None:
             print("BOZUK SATIR:", satir)
             continue
-        konu = "istasyon/" + veri["cihaz"]   # "istasyon/nucleo-1"
+        konu = "istasyon/" + veri["cihaz"]
         istemci.publish(konu, satir)
-        print(konu, satir) 
-
-        
+        print(konu, satir)
