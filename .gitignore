@@ -1,0 +1,12 @@
+# STM32 derleme çıktıları
+firmware/**/Debug/
+firmware/**/Release/
+firmware/**/.settings/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Veritabanı dosyaları
+*.db
