@@ -22,7 +22,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include  <stdio.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -87,6 +87,21 @@ static void MX_USB_OTG_FS_PCD_Init(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 
+int __io_putchar(int ch){
+    HAL_UART_Transmit(&huart3, (uint8_t*) &ch, 1, 100);
+    return ch;
+}
+
+int32_t sicaklik_oku(void)
+{
+	HAL_ADC_Start(&hadc1);                       // deklanşöre bas
+	HAL_ADC_PollForConversion(&hadc1, 10);       // çekilmesini bekle (en fazla 10 ms)
+	uint32_t ham = HAL_ADC_GetValue(&hadc1);     // fotoğrafı al (0–4095)
+	HAL_ADC_Stop(&hadc1);
+	int32_t mV = ham * 3300 / 4095;
+	int32_t sicaklik = (mV - 760) * 100 / 25 + 250;
+	return sicaklik;
+}
 /* USER CODE END 0 */
 
 /**
@@ -136,6 +151,9 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+	  int32_t t = sicaklik_oku();
+	  printf("{\"cihaz\":\"nucleo-1\",\"sicaklik\":%ld.%ld}\r\n", t / 10, t % 10);
+	  HAL_Delay(1000);
   }
   /* USER CODE END 3 */
 }
