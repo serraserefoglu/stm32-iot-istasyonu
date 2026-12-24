@@ -32,7 +32,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+#define IVME_OLCEK 16384   // ±2g aralığında 1 g = 16384 ham
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -64,6 +64,8 @@ ADC_HandleTypeDef hadc1;
 
 ETH_HandleTypeDef heth;
 
+I2C_HandleTypeDef hi2c1;
+
 UART_HandleTypeDef huart3;
 
 PCD_HandleTypeDef hpcd_USB_OTG_FS;
@@ -80,6 +82,7 @@ static void MX_ADC1_Init(void);
 static void MX_ETH_Init(void);
 static void MX_USART3_UART_Init(void);
 static void MX_USB_OTG_FS_PCD_Init(void);
+static void MX_I2C1_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -140,8 +143,13 @@ int main(void)
   MX_ETH_Init();
   MX_USART3_UART_Init();
   MX_USB_OTG_FS_PCD_Init();
+  MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
-
+  uint8_t hedef = 0;
+  HAL_StatusTypeDef durum = HAL_I2C_Mem_Read(&hi2c1, 0x68 << 1, 0x75, I2C_MEMADD_SIZE_8BIT, &hedef, 1, 100);
+  printf("WHO_AM_I: 0x%02X  durum: %d\r\n", hedef, durum);
+  uint8_t kaynak = 0;
+  HAL_I2C_Mem_Write(&hi2c1, 0x68 << 1, 0x6B, I2C_MEMADD_SIZE_8BIT, &kaynak, 1, 100);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -151,8 +159,18 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+	  uint8_t veri[6];
+	  HAL_I2C_Mem_Read(&hi2c1, 0x68 << 1, 0x3B, I2C_MEMADD_SIZE_8BIT, veri, 6, 100);
+	  int16_t z = (int16_t)(veri[4] << 8 | veri[5]);
+	  int16_t y = (int16_t)(veri[2] << 8 | veri[3]);
+	  int16_t x = (int16_t)(veri[0] << 8 | veri[1]);
+	  int32_t x_mg = ( x * 1000 ) / IVME_OLCEK;
+	  int32_t y_mg = ( y * 1000 ) / IVME_OLCEK;
+	  int32_t z_mg = ( z * 1000 ) / IVME_OLCEK;
+
 	  int32_t t = sicaklik_oku();
-	  printf("{\"cihaz\":\"nucleo-1\",\"sicaklik\":%ld.%ld}\r\n", t / 10, t % 10);
+	  printf("{\"cihaz\":\"nucleo-1\",\"sicaklik\":%ld.%ld,\"ivme\":{\"x\":%ld,\"y\":%ld,\"z\":%ld}}\r\n",
+	         t / 10, t % 10, x_mg, y_mg, z_mg);
 	  HAL_Delay(1000);
   }
   /* USER CODE END 3 */
@@ -313,6 +331,54 @@ static void MX_ETH_Init(void)
   /* USER CODE BEGIN ETH_Init 2 */
 
   /* USER CODE END ETH_Init 2 */
+
+}
+
+/**
+  * @brief I2C1 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_I2C1_Init(void)
+{
+
+  /* USER CODE BEGIN I2C1_Init 0 */
+
+  /* USER CODE END I2C1_Init 0 */
+
+  /* USER CODE BEGIN I2C1_Init 1 */
+
+  /* USER CODE END I2C1_Init 1 */
+  hi2c1.Instance = I2C1;
+  hi2c1.Init.Timing = 0x20303E5D;
+  hi2c1.Init.OwnAddress1 = 0;
+  hi2c1.Init.AddressingMode = I2C_ADDRESSINGMODE_7BIT;
+  hi2c1.Init.DualAddressMode = I2C_DUALADDRESS_DISABLE;
+  hi2c1.Init.OwnAddress2 = 0;
+  hi2c1.Init.OwnAddress2Masks = I2C_OA2_NOMASK;
+  hi2c1.Init.GeneralCallMode = I2C_GENERALCALL_DISABLE;
+  hi2c1.Init.NoStretchMode = I2C_NOSTRETCH_DISABLE;
+  if (HAL_I2C_Init(&hi2c1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+  /** Configure Analogue filter
+  */
+  if (HAL_I2CEx_ConfigAnalogFilter(&hi2c1, I2C_ANALOGFILTER_ENABLE) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+  /** Configure Digital filter
+  */
+  if (HAL_I2CEx_ConfigDigitalFilter(&hi2c1, 0) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN I2C1_Init 2 */
+
+  /* USER CODE END I2C1_Init 2 */
 
 }
 
